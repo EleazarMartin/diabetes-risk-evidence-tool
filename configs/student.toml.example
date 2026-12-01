@@ -1,34 +1,37 @@
 [project]
-name = "REPLACE WITH YOUR PRODUCT NAME"
-intended_user = "REPLACE WITH A SPECIFIC USER"
+name = "Diabetes Risk Evidence Tool"
+intended_user = "A public-health analyst screening community diabetes risk and physical-health burden from behavioral survey indicators"
 
 [dataset]
 adapter = "csv"
-name = "REPLACE WITH DATASET NAME"
-source = "REPLACE WITH SOURCE AND RETRIEVAL DATE"
-license = "REPLACE WITH LICENSE OR ACCESS TERMS"
-path = "data/local/observations.csv"
-observation_unit = "REPLACE WITH WHAT ONE ROW REPRESENTS"
-identifier = "observation_id"
-feature_columns = ["feature_1", "feature_2"]
+name = "CDC Diabetes Health Indicators (BRFSS 2015)"
+source = "CDC Behavioral Risk Factor Surveillance System 2015 extract; UCI ML Repository dataset 891 (doi:10.24432/C53919); retrieved via public GitHub mirror 2026-12-01, schema and row count verified against UCI documentation"
+license = "CC0 1.0 public domain (CDC BRFSS public-use data)"
+path = "data/local/diabetes_brfss2015.csv"
+observation_unit = "One deidentified adult BRFSS 2015 telephone-survey respondent"
+identifier = "respondent_id"
+feature_columns = [
+    "HighBP", "HighChol", "CholCheck", "BMI", "Smoker", "Stroke",
+    "HeartDiseaseorAttack", "PhysActivity", "Fruits", "Veggies",
+    "HvyAlcoholConsump", "AnyHealthcare", "NoDocbcCost", "GenHlth",
+    "MentHlth", "DiffWalk", "Sex", "Age", "Education", "Income",
+]
 
 [tasks.regression]
-name = "REPLACE OR REMOVE WHEN MATHEMATICALLY INAPPLICABLE"
-target = "regression_target"
+name = "Predict days of poor physical health in the past 30 days"
+target = "PhysHlth"
 metric = "root_mean_squared_error"
 
 [tasks.classification]
-name = "REPLACE OR REMOVE WHEN MATHEMATICALLY INAPPLICABLE"
-target = "classification_target"
-positive_event = "DEFINE THE EVENT WHEN BINARY"
+name = "Screen for diagnosed diabetes or prediabetes"
+target = "Diabetes_binary"
+positive_event = "Respondent reports diagnosed diabetes or prediabetes (Diabetes_binary = 1)"
 metric = "balanced_accuracy"
 
 [tasks.unsupervised]
-name = "REPLACE WITH A SCIENTIFIC STRUCTURE QUESTION"
-metric = "REPLACE WITH STABILITY, RECONSTRUCTION, DENSITY, OR OTHER EVIDENCE"
+name = "Identify coherent health-risk profiles among respondents"
+metric = "cluster stability under resampling, silhouette, and PCA reconstruction error"
 
 [split]
 random_state = 438
 test_fraction = 0.25
-# group_column = "subject_id"
-# time_column = "measurement_time"
