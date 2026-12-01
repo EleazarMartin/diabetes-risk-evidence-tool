@@ -11,6 +11,10 @@ from dsm_project.algorithms.student.neighbors import (
     KNearestClassifier,
     KNearestRegressor,
 )
+from dsm_project.algorithms.student.trees import (
+    DecisionTreeGiniClassifier,
+    DecisionTreeVarianceRegressor,
+)
 
 EstimatorFactory = Callable[..., Any]
 
@@ -20,6 +24,8 @@ EstimatorFactory = Callable[..., Any]
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticRegressor,
+    "decision_tree_classifier": DecisionTreeGiniClassifier,
+    "decision_tree_regressor": DecisionTreeVarianceRegressor,
     "k_nearest_classifier": KNearestClassifier,
     "k_nearest_regressor": KNearestRegressor,
 }
