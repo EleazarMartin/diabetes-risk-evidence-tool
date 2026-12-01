@@ -9,9 +9,15 @@ from dsm_project.algorithms.student.neighbors import (
     KNearestClassifier,
     KNearestRegressor,
 )
+from dsm_project.algorithms.student.trees import (
+    DecisionTreeGiniClassifier,
+    DecisionTreeVarianceRegressor,
+)
 
 __all__ = [
     "BatchLogisticRegressor",
+    "DecisionTreeGiniClassifier",
+    "DecisionTreeVarianceRegressor",
     "KNearestClassifier",
     "KNearestRegressor",
 ]
