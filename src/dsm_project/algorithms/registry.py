@@ -10,6 +10,10 @@ from dsm_project.algorithms.student.clustering import KMeansClusterer
 from dsm_project.algorithms.student.decomposition import (
     PrincipalComponentAnalysis,
 )
+from dsm_project.algorithms.student.ensembles import (
+    BaggedTreesClassifier,
+    BaggedTreesRegressor,
+)
 from dsm_project.algorithms.student.logistic import BatchLogisticRegressor
 from dsm_project.algorithms.student.neighbors import (
     KNearestClassifier,
@@ -26,6 +30,8 @@ EstimatorFactory = Callable[..., Any]
 # reviewed implementations here; trusted-library references do not belong in
 # this mapping.
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
+    "bagged_trees_classifier": BaggedTreesClassifier,
+    "bagged_trees_regressor": BaggedTreesRegressor,
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticRegressor,
     "decision_tree_classifier": DecisionTreeGiniClassifier,
