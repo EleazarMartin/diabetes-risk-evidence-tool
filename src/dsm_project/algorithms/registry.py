@@ -7,6 +7,10 @@ from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student.logistic import BatchLogisticRegressor
+from dsm_project.algorithms.student.neighbors import (
+    KNearestClassifier,
+    KNearestRegressor,
+)
 
 EstimatorFactory = Callable[..., Any]
 
@@ -16,6 +20,8 @@ EstimatorFactory = Callable[..., Any]
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticRegressor,
+    "k_nearest_classifier": KNearestClassifier,
+    "k_nearest_regressor": KNearestRegressor,
 }
 
 
