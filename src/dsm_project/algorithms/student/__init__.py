@@ -5,5 +5,13 @@ Add course algorithms here, then expose them through
 """
 
 from dsm_project.algorithms.student.logistic import BatchLogisticRegressor
+from dsm_project.algorithms.student.neighbors import (
+    KNearestClassifier,
+    KNearestRegressor,
+)
 
-__all__ = ["BatchLogisticRegressor"]
+__all__ = [
+    "BatchLogisticRegressor",
+    "KNearestClassifier",
+    "KNearestRegressor",
+]
