@@ -11,6 +11,8 @@ from dsm_project.algorithms.student.decomposition import (
 from dsm_project.algorithms.student.ensembles import (
     BaggedTreesClassifier,
     BaggedTreesRegressor,
+    RandomForestClassifier,
+    RandomForestRegressor,
 )
 from dsm_project.algorithms.student.logistic import BatchLogisticRegressor
 from dsm_project.algorithms.student.neighbors import (
@@ -32,4 +34,6 @@ __all__ = [
     "KNearestClassifier",
     "KNearestRegressor",
     "PrincipalComponentAnalysis",
+    "RandomForestClassifier",
+    "RandomForestRegressor",
 ]
