@@ -13,6 +13,8 @@ from dsm_project.algorithms.student.decomposition import (
 from dsm_project.algorithms.student.ensembles import (
     BaggedTreesClassifier,
     BaggedTreesRegressor,
+    RandomForestClassifier,
+    RandomForestRegressor,
 )
 from dsm_project.algorithms.student.logistic import BatchLogisticRegressor
 from dsm_project.algorithms.student.neighbors import (
@@ -40,6 +42,8 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "k_nearest_classifier": KNearestClassifier,
     "k_nearest_regressor": KNearestRegressor,
     "principal_components": PrincipalComponentAnalysis,
+    "random_forest_classifier": RandomForestClassifier,
+    "random_forest_regressor": RandomForestRegressor,
 }
 
 

@@ -15,6 +15,11 @@ correlation ``rho`` and variance ``v`` yields variance
 the error while leaving bias essentially unchanged, which is why deep,
 unpruned trees are the standard base learner.
 
+Random forests extend bagging by also restricting each node's split
+search to ``max_features`` features drawn uniformly at random, which
+decorrelates the members (smaller ``rho`` above) at the price of slightly
+more biased individual trees.
+
 Fitted state: ``estimators_`` (the fitted member trees), ``classes_`` for
 the classifier, and ``n_features_in_``.
 
@@ -57,7 +62,7 @@ class _BaggedTreesBase(BaseEstimator):
         self.min_samples_leaf = int(min_samples_leaf)
         self.random_state = int(random_state)
 
-    def _make_tree(self):
+    def _make_tree(self, seed: int):
         raise NotImplementedError
 
     def fit(self, features: ArrayLike, targets: ArrayLike) -> Self:
@@ -78,7 +83,7 @@ class _BaggedTreesBase(BaseEstimator):
         self.estimators_ = []
         for _ in range(self.n_estimators):
             rows = generator.integers(0, sample_count, size=sample_count)
-            tree = self._make_tree()
+            tree = self._make_tree(int(generator.integers(2**32)))
             tree.fit(array[rows], target_array[rows])
             self.estimators_.append(tree)
         self.n_features_in_ = array.shape[1]
@@ -106,7 +111,8 @@ class BaggedTreesClassifier(ClassifierMixin, _BaggedTreesBase):
         if self.classes_.size < 2:
             raise ValueError("targets must contain at least two classes")
 
-    def _make_tree(self) -> DecisionTreeGiniClassifier:
+    def _make_tree(self, seed: int) -> DecisionTreeGiniClassifier:
+        del seed  # Bagging uses every feature; member trees need no seed.
         return DecisionTreeGiniClassifier(
             max_depth=self.max_depth, min_samples_leaf=self.min_samples_leaf
         )
@@ -136,7 +142,8 @@ class BaggedTreesClassifier(ClassifierMixin, _BaggedTreesBase):
 class BaggedTreesRegressor(RegressorMixin, _BaggedTreesBase):
     """Mean-aggregating bagged regression trees."""
 
-    def _make_tree(self) -> DecisionTreeVarianceRegressor:
+    def _make_tree(self, seed: int) -> DecisionTreeVarianceRegressor:
+        del seed  # Bagging uses every feature; member trees need no seed.
         return DecisionTreeVarianceRegressor(
             max_depth=self.max_depth, min_samples_leaf=self.min_samples_leaf
         )
@@ -149,3 +156,93 @@ class BaggedTreesRegressor(RegressorMixin, _BaggedTreesBase):
             [tree.predict(array) for tree in self.estimators_], axis=0
         )
         return predictions.mean(axis=0)
+
+
+class _RandomFeatureMixin:
+    """Validate and carry the per-split feature budget."""
+
+    def _init_forest(self, max_features: int | None) -> None:
+        if max_features is not None and int(max_features) <= 0:
+            raise ValueError("max_features must be positive when given")
+        self.max_features = None if max_features is None else int(max_features)
+
+    def _resolved_max_features(self) -> int | None:
+        return self.max_features
+
+
+class RandomForestClassifier(_RandomFeatureMixin, BaggedTreesClassifier):
+    """Bagged Gini trees with per-split random feature subsets.
+
+    ``max_features=None`` uses the common classification default
+    floor(sqrt(n_features)), resolved at fit time.
+    """
+
+    def __init__(
+        self,
+        *,
+        n_estimators: int = 50,
+        max_depth: int = 10,
+        min_samples_leaf: int = 1,
+        max_features: int | None = None,
+        random_state: int = 438,
+    ) -> None:
+        super().__init__(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            min_samples_leaf=min_samples_leaf,
+            random_state=random_state,
+        )
+        self._init_forest(max_features)
+
+    def fit(self, features: ArrayLike, targets: ArrayLike) -> Self:
+        width = np.asarray(features, dtype=float).shape[-1]
+        self._fit_max_features = self.max_features or max(
+            1, int(np.sqrt(width))
+        )
+        return super().fit(features, targets)
+
+    def _make_tree(self, seed: int) -> DecisionTreeGiniClassifier:
+        return DecisionTreeGiniClassifier(
+            max_depth=self.max_depth,
+            min_samples_leaf=self.min_samples_leaf,
+            max_features=self._fit_max_features,
+            random_state=seed,
+        )
+
+
+class RandomForestRegressor(_RandomFeatureMixin, BaggedTreesRegressor):
+    """Bagged variance-reduction trees with random feature subsets.
+
+    ``max_features=None`` uses the common regression default
+    max(1, floor(n_features / 3)), resolved at fit time.
+    """
+
+    def __init__(
+        self,
+        *,
+        n_estimators: int = 50,
+        max_depth: int = 10,
+        min_samples_leaf: int = 1,
+        max_features: int | None = None,
+        random_state: int = 438,
+    ) -> None:
+        super().__init__(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            min_samples_leaf=min_samples_leaf,
+            random_state=random_state,
+        )
+        self._init_forest(max_features)
+
+    def fit(self, features: ArrayLike, targets: ArrayLike) -> Self:
+        width = np.asarray(features, dtype=float).shape[-1]
+        self._fit_max_features = self.max_features or max(1, width // 3)
+        return super().fit(features, targets)
+
+    def _make_tree(self, seed: int) -> DecisionTreeVarianceRegressor:
+        return DecisionTreeVarianceRegressor(
+            max_depth=self.max_depth,
+            min_samples_leaf=self.min_samples_leaf,
+            max_features=self._fit_max_features,
+            random_state=seed,
+        )
