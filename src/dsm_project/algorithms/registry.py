@@ -17,6 +17,7 @@ from dsm_project.algorithms.student.ensembles import (
     RandomForestClassifier,
     RandomForestRegressor,
 )
+from dsm_project.algorithms.student.least_squares import LeastSquaresRegressor
 from dsm_project.algorithms.student.logistic import BatchLogisticRegressor
 from dsm_project.algorithms.student.neighbors import (
     KNearestClassifier,
@@ -45,6 +46,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "k_nearest_classifier": KNearestClassifier,
     "mlp_binary_classifier": MLPBinaryClassifier,
     "k_nearest_regressor": KNearestRegressor,
+    "least_squares_regression": LeastSquaresRegressor,
     "principal_components": PrincipalComponentAnalysis,
     "random_forest_classifier": RandomForestClassifier,
     "random_forest_regressor": RandomForestRegressor,
