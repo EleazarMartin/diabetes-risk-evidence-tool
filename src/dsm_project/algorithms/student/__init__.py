@@ -20,6 +20,7 @@ from dsm_project.algorithms.student.neighbors import (
     KNearestClassifier,
     KNearestRegressor,
 )
+from dsm_project.algorithms.student.neural import MLPBinaryClassifier
 from dsm_project.algorithms.student.trees import (
     DecisionTreeGiniClassifier,
     DecisionTreeVarianceRegressor,
@@ -35,6 +36,7 @@ __all__ = [
     "KMeansClusterer",
     "KNearestClassifier",
     "KNearestRegressor",
+    "MLPBinaryClassifier",
     "PrincipalComponentAnalysis",
     "RandomForestClassifier",
     "RandomForestRegressor",

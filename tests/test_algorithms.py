@@ -66,6 +66,7 @@ def test_student_registry_exposes_only_explicit_implementations() -> None:
         "k_means",
         "k_nearest_classifier",
         "k_nearest_regressor",
+        "mlp_binary_classifier",
         "principal_components",
         "random_forest_classifier",
         "random_forest_regressor",
