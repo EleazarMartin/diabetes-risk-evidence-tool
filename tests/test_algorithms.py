@@ -66,6 +66,8 @@ def test_student_registry_exposes_only_explicit_implementations() -> None:
         "k_nearest_classifier",
         "k_nearest_regressor",
         "principal_components",
+        "random_forest_classifier",
+        "random_forest_regressor",
     )
     estimator = create_student_algorithm(
         "batch_linear_regression", learning_rate=0.05
