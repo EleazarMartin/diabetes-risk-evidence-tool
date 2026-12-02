@@ -15,7 +15,10 @@ reduction). Leaves predict the majority class (ties to the smallest label)
 or the node mean.
 
 Stopping: maximum depth, minimum samples to split, minimum samples per
-leaf, pure nodes, or no positive-decrease split. The split search scans
+leaf, pure nodes, or no positive-decrease split. For random forests,
+``max_features`` restricts each node's split search to a fresh uniform
+random subset of features drawn with the tree's seeded generator; the
+default considers every feature and is fully deterministic. The split search scans
 prefix statistics over each sorted feature, costing
 O(features * n log n) per node.
 
@@ -103,6 +106,8 @@ class _DecisionTreeBase(BaseEstimator):
         max_depth: int = 5,
         min_samples_split: int = 2,
         min_samples_leaf: int = 1,
+        max_features: int | None = None,
+        random_state: int = 438,
     ) -> None:
         if int(max_depth) <= 0:
             raise ValueError("max_depth must be positive")
@@ -110,9 +115,13 @@ class _DecisionTreeBase(BaseEstimator):
             raise ValueError("min_samples_split must be at least two")
         if int(min_samples_leaf) < 1:
             raise ValueError("min_samples_leaf must be at least one")
+        if max_features is not None and int(max_features) <= 0:
+            raise ValueError("max_features must be positive when given")
         self.max_depth = int(max_depth)
         self.min_samples_split = int(min_samples_split)
         self.min_samples_leaf = int(min_samples_leaf)
+        self.max_features = None if max_features is None else int(max_features)
+        self.random_state = int(random_state)
 
     # Subclasses define the statistics driving impurity and leaf values.
     def _target_statistics(self, targets: NDArray) -> NDArray[np.float64]:
@@ -135,9 +144,15 @@ class _DecisionTreeBase(BaseEstimator):
             raise ValueError("targets must contain one value per observation")
         if not np.isfinite(array).all() or not np.isfinite(target_array).all():
             raise ValueError("features and targets must be finite")
+        if self.max_features is not None and self.max_features > array.shape[1]:
+            raise ValueError(
+                "max_features may not exceed the number of features"
+            )
         self._prepare_targets(target_array)
         self.n_features_in_ = array.shape[1]
+        self._generator = np.random.default_rng(self.random_state)
         self.tree_ = self._grow(array, target_array, depth=0)
+        del self._generator
         return self
 
     def _prepare_targets(self, targets: NDArray[np.float64]) -> None:
@@ -162,10 +177,16 @@ class _DecisionTreeBase(BaseEstimator):
         ):
             return node
 
+        if self.max_features is None:
+            candidates = range(features.shape[1])
+        else:
+            candidates = self._generator.choice(
+                features.shape[1], size=self.max_features, replace=False
+            )
         best_decrease = _MINIMUM_DECREASE
         best_feature = -1
         best_threshold = 0.0
-        for feature in range(features.shape[1]):
+        for feature in candidates:
             order = np.argsort(features[:, feature], kind="stable")
             column = features[order, feature]
             cumulative = np.cumsum(
@@ -187,7 +208,7 @@ class _DecisionTreeBase(BaseEstimator):
             return node
 
         goes_left = features[:, best_feature] <= best_threshold
-        node.feature = best_feature
+        node.feature = int(best_feature)
         node.threshold = best_threshold
         node.left = self._grow(
             features[goes_left], targets[goes_left], depth + 1
