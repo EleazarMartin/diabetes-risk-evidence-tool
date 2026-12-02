@@ -18,6 +18,13 @@ Stopping: prototypes move less than ``tolerance`` (summed squared shift) or
 ``max_iterations`` is reached. An emptied cluster is reseeded at the row
 farthest from its current prototype, keeping all prototypes occupied.
 
+J is non-convex, so a single run can stall in a poor local minimum;
+``n_init`` independent seeded restarts are fitted and the lowest-inertia
+run is kept. Because restart ``r`` draws from ``default_rng([random_state,
+r])``, the candidate set for ``n_init = m`` contains the candidates for any
+smaller ``n_init`` with the same seed, so the kept inertia is non-increasing
+in ``n_init``.
+
 Fitted state: ``cluster_centers_``, ``labels_``, ``inertia_``,
 ``inertia_history_``, ``n_iter_``, ``n_features_in_``.
 
@@ -53,6 +60,9 @@ class KMeansClusterer(BaseEstimator):
     random_state
         Seed controlling initialization; fixed by default for reproducible
         course evidence.
+    n_init
+        Positive number of independent seeded restarts; the lowest-inertia
+        run is kept.
     """
 
     def __init__(
@@ -62,6 +72,7 @@ class KMeansClusterer(BaseEstimator):
         max_iterations: int = 300,
         tolerance: float = 1e-8,
         random_state: int = 438,
+        n_init: int = 1,
     ) -> None:
         if int(n_clusters) <= 0:
             raise ValueError("n_clusters must be positive")
@@ -69,10 +80,13 @@ class KMeansClusterer(BaseEstimator):
             raise ValueError("max_iterations must be positive")
         if tolerance < 0:
             raise ValueError("tolerance must be nonnegative")
+        if int(n_init) <= 0:
+            raise ValueError("n_init must be positive")
         self.n_clusters = int(n_clusters)
         self.max_iterations = int(max_iterations)
         self.tolerance = float(tolerance)
         self.random_state = int(random_state)
+        self.n_init = int(n_init)
 
     def _plus_plus_centers(
         self, array: NDArray[np.float64], generator: np.random.Generator
@@ -95,7 +109,11 @@ class KMeansClusterer(BaseEstimator):
         return np.asarray(centers, dtype=float)
 
     def fit(self, features: ArrayLike, targets: ArrayLike | None = None) -> Self:
-        """Fit prototypes; ``targets`` is accepted and ignored by contract."""
+        """Fit prototypes; ``targets`` is accepted and ignored by contract.
+
+        Runs ``n_init`` independent seeded restarts and keeps the one with
+        the lowest final inertia.
+        """
 
         array = np.asarray(features, dtype=float)
         if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] == 0:
@@ -107,7 +125,24 @@ class KMeansClusterer(BaseEstimator):
                 "n_clusters may not exceed the number of observations"
             )
 
-        generator = np.random.default_rng(self.random_state)
+        best: dict | None = None
+        for restart in range(self.n_init):
+            candidate = self._fit_once(array, restart)
+            if best is None or candidate["inertia"] < best["inertia"]:
+                best = candidate
+
+        self.cluster_centers_ = best["centers"]
+        self.labels_ = best["labels"]
+        self.inertia_ = best["inertia"]
+        self.inertia_history_ = best["history"]
+        self.n_iter_ = best["n_iter"]
+        self.n_features_in_ = array.shape[1]
+        return self
+
+    def _fit_once(self, array: NDArray[np.float64], restart: int) -> dict:
+        """One seeded Lloyd run; restart ``r`` seeds from [random_state, r]."""
+
+        generator = np.random.default_rng([self.random_state, restart])
         centers = self._plus_plus_centers(array, generator)
         history: list[float] = []
         labels = np.zeros(array.shape[0], dtype=int)
@@ -135,13 +170,13 @@ class KMeansClusterer(BaseEstimator):
 
         squared = _pairwise_squared_distances(array, centers)
         labels = np.argmin(squared, axis=1)
-        self.cluster_centers_ = centers
-        self.labels_ = labels
-        self.inertia_ = float(squared[np.arange(array.shape[0]), labels].sum())
-        self.inertia_history_ = np.asarray(history)
-        self.n_iter_ = completed
-        self.n_features_in_ = array.shape[1]
-        return self
+        return {
+            "centers": centers,
+            "labels": labels,
+            "inertia": float(squared[np.arange(array.shape[0]), labels].sum()),
+            "history": np.asarray(history),
+            "n_iter": completed,
+        }
 
     def predict(self, features: ArrayLike) -> NDArray[np.int64]:
         """Assign each row to its nearest fitted prototype."""

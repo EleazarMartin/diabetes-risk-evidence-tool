@@ -122,3 +122,25 @@ def test_registry_constructs_the_clusterer() -> None:
     assert isinstance(model, KMeansClusterer)
     assert model.n_clusters == 5
     assert model.random_state == 3
+
+
+def test_restarts_keep_the_lowest_inertia_run() -> None:
+    # The candidate set for n_init = m contains the candidates for any
+    # smaller n_init with the same seed, so inertia is non-increasing in
+    # n_init; on data with competing local minima the inequality is strict
+    # often enough to matter, but the guarantee itself is what we test.
+    rng = np.random.default_rng(438)
+    features = np.vstack([
+        rng.normal(loc=center, scale=0.6, size=(40, 3))
+        for center in (0.0, 3.0, 6.0, 9.0)
+    ])
+
+    single = KMeansClusterer(n_clusters=4, random_state=438, n_init=1).fit(features)
+    restarted = KMeansClusterer(n_clusters=4, random_state=438, n_init=8).fit(features)
+
+    assert restarted.inertia_ <= single.inertia_ + 1e-9
+
+
+def test_rejects_nonpositive_n_init() -> None:
+    with pytest.raises(ValueError, match="n_init must be positive"):
+        KMeansClusterer(n_init=0)
