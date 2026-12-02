@@ -8,6 +8,7 @@ from dsm_project.algorithms.student.clustering import KMeansClusterer
 from dsm_project.algorithms.student.decomposition import (
     PrincipalComponentAnalysis,
 )
+from dsm_project.algorithms.student.density import DBSCANClusterer
 from dsm_project.algorithms.student.ensembles import (
     BaggedTreesClassifier,
     BaggedTreesRegressor,
@@ -28,6 +29,7 @@ __all__ = [
     "BaggedTreesClassifier",
     "BaggedTreesRegressor",
     "BatchLogisticRegressor",
+    "DBSCANClusterer",
     "DecisionTreeGiniClassifier",
     "DecisionTreeVarianceRegressor",
     "KMeansClusterer",

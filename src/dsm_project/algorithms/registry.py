@@ -10,6 +10,7 @@ from dsm_project.algorithms.student.clustering import KMeansClusterer
 from dsm_project.algorithms.student.decomposition import (
     PrincipalComponentAnalysis,
 )
+from dsm_project.algorithms.student.density import DBSCANClusterer
 from dsm_project.algorithms.student.ensembles import (
     BaggedTreesClassifier,
     BaggedTreesRegressor,
@@ -36,6 +37,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "bagged_trees_regressor": BaggedTreesRegressor,
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticRegressor,
+    "dbscan": DBSCANClusterer,
     "decision_tree_classifier": DecisionTreeGiniClassifier,
     "decision_tree_regressor": DecisionTreeVarianceRegressor,
     "k_means": KMeansClusterer,
