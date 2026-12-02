@@ -41,6 +41,12 @@ def main() -> None:
         ],
         check=True,
     )
+    student_config = Path("configs/student.toml")
+    student_example = Path("configs/student.toml.example")
+    if not student_config.exists() and student_example.exists():
+        student_config.write_text(student_example.read_text())
+        print(f"Materialized {student_config} from {student_example}")
+
     print(f"Verified package: {source}")
     print(f"Verified example dataset: {len(dataset.observations)} rows")
     print(
