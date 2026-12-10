@@ -10,12 +10,14 @@ import uvicorn
 
 from dsm_project.artifacts import save_bundle
 from dsm_project.config import load_config
-from dsm_project.data import load_project_dataset
+from dsm_project.data import load_available_dataset, load_project_dataset
 from dsm_project.experiments import (
     fit_supervised_candidate,
+    promote_models,
     run_clustering_example,
     run_pca_example,
 )
+from dsm_project.experiments.promotion import DEFAULT_TRAIN_CAP, PROJECT_FIXTURE
 from dsm_project.monitoring import configure_logging
 from dsm_project.service import create_app
 
@@ -57,6 +59,18 @@ def build_parser() -> argparse.ArgumentParser:
     train = commands.add_parser("train-example", help="write an example model bundle")
     train.add_argument("--model", default="logistic_regression")
     train.add_argument("--output", default="artifacts/example-classifier")
+    promote = commands.add_parser(
+        "promote",
+        help="write the documented promoted artifacts (screen + burden head)",
+    )
+    promote.add_argument("--output-root", default="artifacts")
+    promote.add_argument(
+        "--train-cap",
+        type=int,
+        default=DEFAULT_TRAIN_CAP,
+        help="seeded training-partition cap for the teaching implementations"
+        " (0 disables the cap)",
+    )
     serve = commands.add_parser("serve", help="serve an approved model bundle")
     serve.add_argument("--artifact", default="artifacts/example-classifier")
     serve.add_argument("--host", default="127.0.0.1")
@@ -83,6 +97,28 @@ def main() -> None:
         )
         output = save_bundle(result, dataset, config, Path(arguments.output))
         print(f"Saved model bundle: {output}")
+        return
+    if arguments.command == "promote":
+        config = load_config(arguments.config)
+        dataset, source = load_available_dataset(config, PROJECT_FIXTURE)
+        cap = arguments.train_cap if arguments.train_cap > 0 else None
+        artifacts = promote_models(
+            dataset,
+            config,
+            output_root=arguments.output_root,
+            train_cap=cap,
+        )
+        report: dict[str, object] = {
+            artifact.name: {
+                "directory": str(artifact.directory),
+                artifact.metric_name: artifact.metric_value,
+                "train_rows": artifact.train_rows,
+                "test_rows": artifact.test_rows,
+            }
+            for artifact in artifacts
+        }
+        report["data_source"] = source
+        print(json.dumps(report, indent=2, sort_keys=True))
         return
     app = create_app(arguments.artifact)
     uvicorn.run(app, host=arguments.host, port=arguments.port)

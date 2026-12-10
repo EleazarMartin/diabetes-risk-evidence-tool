@@ -1,0 +1,13 @@
+# Keep the build context small and deterministic: the image receives only
+# the files its COPY directives name, and nothing environment-specific.
+.git
+.venv
+.pytest_cache
+__pycache__
+**/__pycache__
+artifacts
+data/local
+notebooks
+examples
+tests
+docs
