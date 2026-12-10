@@ -58,6 +58,11 @@ class BatchLogisticRegressor(ClassifierMixin, BaseEstimator):
         Nonnegative gradient-norm stopping threshold.
     l2
         Nonnegative L2 penalty strength on the weights (never the bias).
+    decision_threshold
+        Probability cut in the open interval (0, 1) above which ``predict``
+        returns the positive class. The default one half matches the usual
+        convention; a promoted screen may carry a tuned operating point so
+        that the deployed artifact's label decisions are reproducible.
 
     Notes
     -----
@@ -73,6 +78,7 @@ class BatchLogisticRegressor(ClassifierMixin, BaseEstimator):
         max_iterations: int = 5_000,
         tolerance: float = 1e-8,
         l2: float = 0.0,
+        decision_threshold: float = 0.5,
     ) -> None:
         if learning_rate <= 0:
             raise ValueError("learning_rate must be positive")
@@ -82,10 +88,13 @@ class BatchLogisticRegressor(ClassifierMixin, BaseEstimator):
             raise ValueError("tolerance must be nonnegative")
         if l2 < 0:
             raise ValueError("l2 must be nonnegative")
+        if not 0.0 < decision_threshold < 1.0:
+            raise ValueError("decision_threshold must lie strictly between 0 and 1")
         self.learning_rate = float(learning_rate)
         self.max_iterations = int(max_iterations)
         self.tolerance = float(tolerance)
         self.l2 = float(l2)
+        self.decision_threshold = float(decision_threshold)
 
     @staticmethod
     def _mean_log_loss(
@@ -160,6 +169,7 @@ class BatchLogisticRegressor(ClassifierMixin, BaseEstimator):
         return np.column_stack([1.0 - positive, positive])
 
     def predict(self, features: ArrayLike) -> NDArray[np.float64]:
-        """Predict the most probable class (threshold one half)."""
+        """Predict the positive class at the configured decision threshold."""
 
-        return (self.predict_proba(features)[:, 1] >= 0.5).astype(float)
+        positive = self.predict_proba(features)[:, 1]
+        return (positive >= self.decision_threshold).astype(float)

@@ -1,5 +1,9 @@
 """Repeatable experiment runners."""
 
+from dsm_project.experiments.promotion import (
+    PromotedArtifact,
+    promote_models,
+)
 from dsm_project.experiments.supervised import (
     ExperimentResult,
     available_models,
@@ -16,10 +20,12 @@ from dsm_project.experiments.unsupervised import (
 __all__ = [
     "ClusteringResult",
     "ExperimentResult",
+    "PromotedArtifact",
     "RepresentationResult",
     "available_models",
     "evaluate_supervised_estimator",
     "fit_supervised_candidate",
+    "promote_models",
     "run_clustering_example",
     "run_pca_example",
 ]
