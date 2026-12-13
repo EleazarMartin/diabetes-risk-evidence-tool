@@ -129,11 +129,20 @@ def evaluate_supervised_estimator(
     task_name: str,
     estimator_name: str,
     estimator: BaseEstimator,
+    train_cap: int | None = None,
 ) -> ExperimentResult:
     """Fit an estimator through the shared leakage-resistant example path.
 
     Student-owned estimators and trusted references use this same boundary so
     that data partitioning and metric calculation do not silently differ.
+
+    ``train_cap`` bounds only the *training* partition with a seeded,
+    class-stratified (classification) or seeded uniform (regression)
+    subsample taken after the canonical split. The test partition is never
+    reduced, so held-out evidence stays comparable across cap settings. The
+    cap exists because the transparent teaching implementations are slower
+    than industrial libraries; any promoted artifact records the cap it was
+    trained under.
     """
 
     try:
@@ -154,6 +163,23 @@ def evaluate_supervised_estimator(
         random_state=seed,
         stratify=stratify,
     )
+    if train_cap is not None:
+        if train_cap <= 0:
+            raise ValueError("train_cap must be positive when provided")
+        if train_cap < len(train_y):
+            if task.kind is TaskKind.CLASSIFICATION:
+                train_x, _, train_y, _ = train_test_split(
+                    train_x,
+                    train_y,
+                    train_size=train_cap,
+                    random_state=seed,
+                    stratify=train_y,
+                )
+            else:
+                generator = np.random.default_rng(seed)
+                keep = generator.choice(len(train_y), size=train_cap, replace=False)
+                train_x = train_x.iloc[keep]
+                train_y = train_y.iloc[keep]
     estimator.fit(train_x, train_y)
     predictions = estimator.predict(test_x)
     if task.kind is TaskKind.REGRESSION:
