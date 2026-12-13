@@ -24,7 +24,7 @@ This card covers the two artifacts promoted behind the project API, written by
   bundle is a structural stand-in, never a deployable screen.
 - **Configuration identity:** `configs/student.toml` (split seed 438,
   test fraction 0.25).
-- **Course package version:** `dsm-final-project 0.1.0`.
+- **Course package version:** `dsm-final-project 1.0.0`.
 
 ## Intended use
 
