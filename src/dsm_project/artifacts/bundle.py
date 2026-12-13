@@ -30,8 +30,15 @@ def save_bundle(
     dataset: ProjectDataset,
     config: ProjectConfig,
     directory: str | Path,
+    *,
+    promotion: dict[str, Any] | None = None,
 ) -> Path:
-    """Write a model and human-readable metadata into one artifact directory."""
+    """Write a model and human-readable metadata into one artifact directory.
+
+    ``promotion`` carries the operational facts a promoted artifact must not
+    lose — selection evidence, operating point, and training caps — under one
+    reserved metadata key, so the base schema stays stable.
+    """
 
     output = Path(directory)
     output.mkdir(parents=True, exist_ok=True)
@@ -52,6 +59,8 @@ def save_bundle(
         "configuration": str(config.path),
         "python_version": platform.python_version(),
     }
+    if promotion is not None:
+        metadata["promotion"] = dict(promotion)
     metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
     return output
 

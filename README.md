@@ -127,11 +127,15 @@ every pull request.
 The template's production slice is kept working around the models:
 
 ```bash
-uv run dsm-project verify         # config -> data -> experiment -> artifact -> API
-uv run dsm-project train-example  # write a versioned model bundle
-uv run dsm-project serve          # serve an approved bundle (FastAPI)
-docker compose up                 # same, containerized
+uv run dsm-project verify                                      # config -> data -> experiment -> artifact -> API
+uv run dsm-project --config configs/student.toml promote       # write the promoted screen + burden head
+uv run dsm-project serve --artifact artifacts/screening-classifier   # serve a promoted bundle (FastAPI)
+docker compose up                                              # same path, containerized
 ```
+
+The promoted artifacts — a threshold-tuned logistic screen and the random
+forest burden head, both student implementations trained through the shared
+experiment path — are documented in [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
 
 See [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and
 [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
