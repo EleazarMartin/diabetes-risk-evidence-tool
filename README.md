@@ -1,5 +1,9 @@
 # Diabetes Risk Evidence Tool
 
+[![Project quality](https://github.com/EleazarMartin/diabetes-risk-evidence-tool/actions/workflows/quality.yml/badge.svg)](https://github.com/EleazarMartin/diabetes-risk-evidence-tool/actions/workflows/quality.yml)
+[![Release](https://img.shields.io/github/v/release/EleazarMartin/diabetes-risk-evidence-tool)](https://github.com/EleazarMartin/diabetes-risk-evidence-tool/releases/latest)
+[![License](https://img.shields.io/github/license/EleazarMartin/diabetes-risk-evidence-tool)](LICENSE)
+
 **CMOR 438 / INDE 577 — Data Science & Machine Learning, Rice University (Fall 2026)**
 Solo final project by Eleazar Martin, built on the course project template.
 
